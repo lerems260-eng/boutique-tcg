@@ -1,6 +1,6 @@
 // Tous les dessins du jeu, en SVG : cartes, boosters, meubles en relief, clients.
-import { CARDS, TYPES, RARITY, PRODUCTS, ROLES } from './cards.js';
-import { parseKey } from './engine.js';
+import { CARDS, TYPES, RARITY, PRODUCTS, ROLES } from './cards.js?v=3';
+import { parseKey } from './engine.js?v=3';
 const O = '#5A3A2E';
 export const shade = (c, f) => '#' + [1, 3, 5].map(i => { const a = parseInt(c.slice(i, i + 2), 16); return Math.max(0, Math.min(255, Math.round(f <= 1 ? a * f : a + (255 - a) * (f - 1)))).toString(16).padStart(2, '0'); }).join('');
 const P = (d, f = 'none', s = O, w = 2.5, x = '') => `<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;

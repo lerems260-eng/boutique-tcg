@@ -1,5 +1,5 @@
 // Règles du jeu, sans affichage. Tout l'état tient dans un objet sauvegardable.
-import { CARDS, PRODUCTS, PIDS, TYPES, SETS } from './cards.js';
+import { CARDS, PRODUCTS, PIDS, TYPES, SETS } from './cards.js?v=3';
 
 export const RENT_EVERY = 7, GRACE = 3, DAILY_BILLS = 12, DEALER = .5, EXPRESS = 1.1, SHINY = 5;
 export const UPGRADES = {

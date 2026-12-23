@@ -1,7 +1,7 @@
 // La boutique vivante : décor, clients qui marchent, file d'attente.
-import * as A from './art.js';
-import * as E from './engine.js';
-import { PIDS } from './cards.js';
+import * as A from './art.js?v=3';
+import * as E from './engine.js?v=3';
+import { PIDS } from './cards.js?v=3';
 export const D = 240, DAY = 110, PATIENCE = 24;
 const NS = 'http://www.w3.org/2000/svg', el = (n, h = '') => { const g = document.createElementNS(NS, n); g.innerHTML = h; return g; };
 const CX = 108, CY = 148, DOOR = [76, 264];

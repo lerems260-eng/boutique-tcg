@@ -1,7 +1,8 @@
-import * as E from './engine.js';
-import * as A from './art.js';
-import { CARDS, PRODUCTS, PIDS, SETS, TYPES, RARITY } from './cards.js';
-import { Shop, DAY } from './shop.js';
+import * as E from './engine.js?v=3';
+import * as A from './art.js?v=3';
+import { CARDS, PRODUCTS, PIDS, SETS, TYPES, RARITY } from './cards.js?v=3';
+import { Shop, DAY } from './shop.js?v=3';
+const V = '3';
 const $ = q => document.querySelector(q), KEY = 'boutique-tcg-v1';
 const eur = v => (Math.round(v * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: Number.isInteger(Math.round(v * 100) / 100) ? 0 : 2, maximumFractionDigits: 2 }) + ' €';
 const eur0 = v => Math.round(v).toLocaleString('fr-FR') + ' €';
@@ -17,6 +18,7 @@ const shop = new Shop($('#scene'), {
 });
 // ---------- petits outils ----------
 let toastT; function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2200); }
+const short = c => toast(`Il te manque ${eur(c - s.cash)}`);
 let ac; function snd(...f) { if (s.mute) return; try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); f.forEach((q, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * .07; o.type = 'triangle'; o.frequency.value = q; g.gain.setValueAtTime(.09, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + .24); }); } catch { /* pas de son */ } }
 const trend = h => { const a = h.at(-1), b = h.at(-2) ?? a, p = Math.round((a / b - 1) * 100); return `<span class="tr ${p > 0 ? 'up' : p < 0 ? 'dn' : ''}">${p > 0 ? '▲ +' : p < 0 ? '▼ ' : '= '}${p} %</span>`; };
 const spark = h => { if (h.length < 2) return ''; const a = Math.min(...h), b = Math.max(...h) - a || 1; return `<svg class="spark" viewBox="0 0 60 22" aria-hidden="true"><polyline points="${h.map((v, i) => `${(i * 56 / (h.length - 1) + 2).toFixed(1)},${(19 - (v - a) / b * 16).toFixed(1)}`).join(' ')}"/></svg>`; };
@@ -76,7 +78,7 @@ function albumView() {
 }
 function moreView() {
   return `<h2>Améliorer la boutique</h2>${Object.entries(E.UPGRADES).map(([k, u]) => `<section class="row"><div class="grow"><h3>${u.n}</h3><p>${u.d}</p>${s.up[k] ? '<b class="pv up">Installée</b>' : btn('up', `Acheter · ${u.cost} €`, 'sm', `data-v="${k}" ${s.cash < u.cost ? 'aria-disabled="true"' : ''}`)}</div></section>`).join('')}
-  <h2>Partie</h2><section class="row"><div class="grow"><p>Record : <b>jour ${s.best || s.day}</b></p><div class="line">${btn('help', 'Comment jouer', 'sm')}${btn('mute', s.mute ? 'Activer le son' : 'Couper le son', 'sm')}${btn('reset', 'Recommencer', 'sm ghost')}</div></div></section>`;
+  <h2>Partie</h2><section class="row"><div class="grow"><p>Record : <b>jour ${s.best || s.day}</b> · version ${V}</p><div class="line">${btn('help', 'Comment jouer', 'sm')}${btn('mute', s.mute ? 'Activer le son' : 'Couper le son', 'sm')}${btn('reset', 'Recommencer', 'sm ghost')}</div></div></section>`;
 }
 // ---------- journée ----------
 function dayPanel() {
@@ -129,16 +131,16 @@ const act = {
   next: () => { if (!E.nextDay(s)) { save(); return gameOver(); } tab = 'shop'; save(); render(); const n = s.news.find(x => x.day === s.day); if (n) toast('Nouvelle actualité du marché'); },
   all: d => { E.priceAll(s, +d.v); toast('Tous les prix sont à jour'); }, pr: d => E.setPrice(s, d.p, s.price[d.p] + d.v * E.priceStep(s.price[d.p] - (d.v < 0 ? .01 : 0))),
   cp: d => { const x = s.showcase[d.i]; x.price = Math.max(.05, E.cents(x.price + d.v * E.priceStep(x.price - (d.v < 0 ? .01 : 0)))); },
-  buy: d => { if (E.buy(s, d.p, +d.v)) snd(520); else toast('Pas assez d’argent'); }, back: d => E.giveBack(s, d.p, 1), dump: d => { const v = E.dumpSealed(s, d.p); if (v) toast(`Vendu ${eur(v)}`); },
+  buy: d => { if (E.buy(s, d.p, +d.v)) snd(520); else short(E.buyCost(s, d.p, +d.v)); }, back: d => E.giveBack(s, d.p, 1), dump: d => { const v = E.dumpSealed(s, d.p); if (v) toast(`Vendu ${eur(v)}`); },
   openp: d => openPack(d.p), flip: () => { pack.i++; packView(); }, skip: () => { pack.i = pack.cards.length; packView(); },
   albnew: () => { [...new Set(pack.cards)].forEach(k => { if (!E.inAlbum(s, k)) E.toAlbum(s, k); }); pack = null; close(); toast('Cartes rangées dans l’album'); }, packend: () => { pack = null; close(); },
   card: d => cardSheet(d.k), acard: d => cardSheet(s.album[d.v], true), filter: d => { filter = d.v; }, page: d => { page = +d.v; },
   toalb: d => { E.toAlbum(s, d.k); close(); toast('Carte rangée dans l’album'); }, unalb: d => { E.fromAlbum(s, d.v); close(); }, tocase: d => { E.toShowcase(s, d.k); close(); }, uncase: d => E.fromShowcase(s, +d.v),
   deal: d => { const v = E.sellDealer(s, d.k); close(); toast(`Vendue ${eur(v)}`); snd(660, 880); }, bulk: () => { let v = 0; E.bulkKeys(s).forEach(k => { v += E.sellDealer(s, k, 999); }); toast(`Doublons vendus : ${eur(v)}`); snd(660, 880); },
-  up: d => { if (E.buyUpgrade(s, d.v)) { E.restockAll(s); toast('Amélioration installée !'); snd(523, 784); } else toast('Pas assez d’argent'); }, help, mute: () => { s.mute = !s.mute; },
+  up: d => { if (E.buyUpgrade(s, d.v)) { E.restockAll(s); toast('Amélioration installée !'); snd(523, 784); } else short(E.UPGRADES[d.v].cost); }, help, mute: () => { s.mute = !s.mute; },
   reset: () => sheet(`<h1>Recommencer ?</h1><p>Ta boutique repart de zéro. Ton album est conservé.</p>${btn('restart', 'Oui, recommencer', 'main')}${btn('close', 'Annuler', 'wide ghost')}`),
   restart: () => { const m = s.mute; s = E.newGame(s.album, Math.max(s.best, s.day), s.runs + 1); s.mute = m; tab = 'shop'; shop.reset(); close(); },
-  cash: checkout, express, xbuy: d => { if (E.buy(s, d.p, +d.v)) { E.restock(s, d.p); snd(520); } else toast('Pas assez d’argent'); express(); },
+  cash: checkout, express, xbuy: d => { if (E.buy(s, d.p, +d.v)) { E.restock(s, d.p); snd(520); } else short(E.buyCost(s, d.p, +d.v)); express(); },
   fill: d => { const n = E.restock(s, d.p); if (n) snd(330); else if (s.shelf[d.p] < E.cap(s, d.p)) express(); else toast('Le rayon est déjà plein'); }, speed: () => { speed = speed === 1 ? 2 : 1; }, pause: () => { paused = !paused; },
 };
 let d_ok = false;
