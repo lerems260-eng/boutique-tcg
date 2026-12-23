@@ -1,7 +1,7 @@
 // Règles du jeu, sans affichage. Tout l'état tient dans un objet sauvegardable.
 import { CARDS, PRODUCTS, PIDS, TYPES, SETS } from './cards.js';
 
-export const RENT_EVERY = 7, GRACE = 3, DAILY_BILLS = 12, DEALER = .5, SHINY = 5;
+export const RENT_EVERY = 7, GRACE = 3, DAILY_BILLS = 12, DEALER = .5, EXPRESS = 1.1, SHINY = 5;
 export const UPGRADES = {
   shelf: { n: 'Deuxième étagère', d: 'Deux fois plus de place en rayon et 3 clients de plus par jour', cost: 350 },
   case: { n: 'Grande vitrine', d: '8 cartes exposées au lieu de 4', cost: 250 },
@@ -68,13 +68,15 @@ function rollNews(s) {
 export const cap = (s, p) => PRODUCTS[p].cap * (s.up.shelf ? 2 : 1);
 export function restock(s, p) { const n = Math.min(cap(s, p) - s.shelf[p], s.reserve[p]); s.shelf[p] += n; s.reserve[p] -= n; return n; }
 export const restockAll = s => PIDS.reduce((a, p) => a + restock(s, p), 0);
+// Prix d'achat : +10 % en pleine journée (livraison express), prix normal le matin et le soir.
+export const buyCost = (s, p, n) => cents(wholesale(s, p) * (s.phase === 'day' ? EXPRESS : 1) * n);
 export function buy(s, p, n) {
-  const c = cents(wholesale(s, p) * n);
-  if (s.phase !== 'morning' || c > s.cash) return false;
+  const c = buyCost(s, p, n);
+  if (c > s.cash) return false;
   s.cash = cents(s.cash - c); s.reserve[p] += n; s.bought[p] = (s.bought[p] || 0) + n; s.today.spent = cents(s.today.spent + c); return true;
 }
-export function giveBack(s, p, n) { // annuler un achat du matin
-  n = Math.min(n, s.bought[p] || 0, s.reserve[p]); if (s.phase !== 'morning' || n <= 0) return 0;
+export function giveBack(s, p, n) { // annuler un achat, avant l'ouverture ou le changement de jour
+  n = Math.min(n, s.bought[p] || 0, s.reserve[p]); if (s.phase === 'day' || n <= 0) return 0;
   const c = cents(wholesale(s, p) * n); s.cash = cents(s.cash + c); s.reserve[p] -= n; s.bought[p] -= n; s.today.spent = cents(s.today.spent - c); return n;
 }
 export const setPrice = (s, p, v) => { s.price[p] = clamp(cents(v), .1, 999); };
@@ -151,12 +153,13 @@ export function closeShop(s) {
   recover(s); s.phase = 'evening';
   const r = daysToRent(s) === 0 ? rent(s) : 0;
   s.cash = cents(s.cash - DAILY_BILLS - r); s.last = { ...s.today, bills: DAILY_BILLS, rent: r };
+  s.today = blankDay(); s.bought = {}; s.carry = true; // les achats du soir comptent dans le bilan du lendemain
   if (s.cash < 0 && !s.debtUntil) s.debtUntil = s.day + GRACE;
   if (s.cash >= 0) s.debtUntil = 0;
 }
 export function nextDay(s) {
   if (s.cash >= 0) s.debtUntil = 0;
   if (s.debtUntil && s.day >= s.debtUntil) { s.over = true; s.best = Math.max(s.best, s.day); return false; }
-  s.day++; s.best = Math.max(s.best, s.day); s.phase = 'morning'; s.today = blankDay(); s.bought = {};
+  s.day++; s.best = Math.max(s.best, s.day); s.phase = 'morning'; if (!s.carry) s.today = blankDay(); s.carry = false; s.bought = {};
   stepMarket(s); rollNews(s); return true;
 }

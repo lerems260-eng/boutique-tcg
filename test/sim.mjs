@@ -37,6 +37,12 @@ for (const [n, st] of Object.entries(S)) {
 }
 // valeur moyenne d'un booster ouvert
 const s = E.newGame(); let v = 0; s.reserve.bc = 5000; for (let i = 0; i < 5000; i++) v += E.openPack(s, 'bc').reduce((a, k) => a + E.cardValue(s, k), 0);
+// achats possibles à tout moment, sans argent créé ni perdu
+{ const g = E.newGame(), w = E.wholesale(g, 'bc'); g.cash = 500;
+  assert(E.buy(g, 'bc', 1)); assert.equal(g.cash, E.cents(500 - w)); E.giveBack(g, 'bc', 1); assert.equal(g.cash, 500);
+  E.openShop(g); let c = g.cash; const x = E.buyCost(g, 'bc', 10); assert(E.buy(g, 'bc', 10)); assert.equal(g.cash, E.cents(c - x)); assert(x > w * 10); assert.equal(E.giveBack(g, 'bc', 1), 0);
+  E.closeShop(g); assert.equal(g.last.spent, x); c = g.cash; const y = E.buyCost(g, 'bp', 5); assert(E.buy(g, 'bp', 5)); assert.equal(g.cash, E.cents(c - y)); assert.equal(E.giveBack(g, 'bc', 10), 0);
+  E.nextDay(g); assert.equal(g.today.spent, y); g.cash = 1; assert(!E.buy(g, 'dp', 1)); g.cash = -5; assert(!E.buy(g, 'bc', 1)); console.log('achats matin / jour / soir : OK'); }
 console.log('valeur moyenne booster créatures', (v / 5000).toFixed(2), 'coût', E.wholesale(s, 'bc'), '| cartes', CARDS.length);
 assert.equal(CARDS.length, 60); assert.equal(new Set(CARDS.map(c => c.n)).size, 60);
 if (process.argv.includes('--check')) { assert(res['bonne gestion'] > .85); assert(res['trop cher (+25 %)'] < .2); assert(res['bradé (-20 %)'] < .3); console.log('OK'); }

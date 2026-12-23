@@ -40,7 +40,7 @@ const go = () => s.phase === 'morning' ? btn('open', 'Ouvrir la boutique', 'main
 function homeView() {
   const empty = PIDS.filter(p => PRODUCTS[p].kind === 'booster' && s.shelf[p] + s.reserve[p] < 12), dear = PIDS.filter(p => s.shelf[p] + s.reserve[p] > 0 && s.price[p] / E.market(s, p) > 1.12), low = PIDS.filter(p => s.shelf[p] + s.reserve[p] > 0 && s.price[p] / E.market(s, p) < .92);
   const tips = [];
-  if (s.phase === 'morning') {
+  if (s.cash >= 0) {
     if (empty.length) tips.push(['stock', `Stock faible : ${empty.map(p => PRODUCTS[p].n).join(', ')}`]);
     if (dear.length) tips.push(['stock', `Au-dessus du marché : ${dear.map(p => PRODUCTS[p].n).join(', ')}`]);
     if (low.length) tips.push(['stock', `Vendu trop bas : ${low.map(p => PRODUCTS[p].n).join(', ')}`]);
@@ -52,14 +52,13 @@ function homeView() {
   ${tips.map(([v, t]) => `<button class="tip" data-a="tab" data-v="${v}">${t}<span aria-hidden="true">›</span></button>`).join('')}${go()}`;
 }
 function stockView() {
-  const m = s.phase === 'morning';
-  return `<div class="bar"><span>Tous les prix :</span>${[[.95, '−5 %'], [1, 'Marché'], [1.05, '+5 %'], [1.1, '+10 %']].map(([f, t]) => btn('all', t, 'sm', `data-v="${f}"`)).join('')}</div>${m ? '' : '<p class="muted ctr">Le grossiste livre le matin. Tu peux déjà ajuster tes prix.</p>'}` +
+  return `<div class="bar"><span>Tous les prix :</span>${[[.95, '−5 %'], [1, 'Marché'], [1.05, '+5 %'], [1.1, '+10 %']].map(([f, t]) => btn('all', t, 'sm', `data-v="${f}"`)).join('')}</div>` +
     PIDS.map(p => { const mk = E.market(s, p), r = s.price[p] / mk, c = E.wholesale(s, p), qs = PRODUCTS[p].kind === 'booster' ? [1, 5, 10] : [1, 2]; return `<section class="row">${A.productSvg(p)}<div class="grow"><h3>${PRODUCTS[p].n}</h3>
     <div class="line"><span>Marché <b>${eur(mk)}</b></span>${trend(s.hp[p])}${spark(s.hp[p])}</div>
     <div class="line"><span>Rayon <b>${s.shelf[p]}/${E.cap(s, p)}</b></span><span>Réserve <b>${s.reserve[p]}</b></span></div>
     <div class="line price"><span>Ton prix</span><button class="rnd" data-a="pr" data-p="${p}" data-v="-1" aria-label="Baisser le prix">−</button><b class="pv ${r > 1.12 ? 'dn' : r < .92 ? 'low' : 'up'}">${eur(s.price[p])}</b><button class="rnd" data-a="pr" data-p="${p}" data-v="1" aria-label="Augmenter le prix">+</button><small>${r > 1.005 ? '+' : ''}${Math.round((r - 1) * 100)} %</small></div>
-    ${m ? `<div class="line buy">${qs.map(q => btn('buy', `+${q}<small>${eur(c * q)}</small>`, 'sm buyb', `data-p="${p}" data-v="${q}" ${c * q > s.cash ? 'aria-disabled="true"' : ''}`)).join('')}${s.bought[p] && s.reserve[p] ? btn('back', 'Annuler', 'sm ghost', `data-p="${p}"`) : ''}</div>` : ''}
-    <div class="line acts">${PRODUCTS[p].kind && s.shelf[p] + s.reserve[p] ? btn('openp', 'Ouvrir pour ma collection', 'link', `data-p="${p}"`) : ''}${s.cash < 0 && s.shelf[p] + s.reserve[p] ? btn('dump', `Revendre 1 · ${eur(E.wholesale(s, p) * .8)}`, 'sm ghost', `data-p="${p}"`) : ''}</div></div></section>`; }).join('');
+    ${`<div class="line buy">${qs.map(q => btn('buy', `+${q}<small>${eur(c * q)}</small>`, 'sm buyb', `data-p="${p}" data-v="${q}" ${c * q > s.cash ? 'aria-disabled="true"' : ''}`)).join('')}</div>`}
+    <div class="line acts">${s.bought[p] && s.reserve[p] ? btn('back', 'Annuler 1 achat', 'link', `data-p="${p}"`) : ''}${PRODUCTS[p].kind && s.shelf[p] + s.reserve[p] ? btn('openp', 'Ouvrir pour ma collection', 'link', `data-p="${p}"`) : ''}${s.cash < 0 && s.shelf[p] + s.reserve[p] ? btn('dump', `Revendre 1 · ${eur(E.wholesale(s, p) * .8)}`, 'sm ghost', `data-p="${p}"`) : ''}</div></div></section>`; }).join('');
 }
 function cardsView() {
   const ks = Object.keys(s.cards).filter(k => { const { c, shiny } = E.parseKey(k); return filter === 'all' || c.set === filter || (filter === 'new' && !E.inAlbum(s, k)) || (filter === 'star' && (c.r > 1 || shiny)); }).sort((a, b) => E.cardValue(s, b) - E.cardValue(s, a));
@@ -83,9 +82,14 @@ function moreView() {
 function dayPanel() {
   if (s.phase !== 'day') return;
   const c = shop.first(), b = c?.b, n = shop.queue.length;
-  $('#panel').innerHTML = `<div class="dayb"><div class="time"><i id="tbar" style="width:${(shop.t / DAY * 100).toFixed(1)}%"></i><span>${shop.t > 0 ? 'Boutique ouverte' : 'Fermeture : derniers clients'}</span></div>${btn('speed', '×' + speed, 'sm', 'aria-label="Vitesse"')}${btn('pause', paused ? 'Reprendre' : 'Pause', 'sm')}</div>
+  $('#panel').innerHTML = `<div class="dayb"><div class="time"><i id="tbar" style="width:${(shop.t / DAY * 100).toFixed(1)}%"></i><span>${shop.t > 0 ? 'Boutique ouverte' : 'Fermeture : derniers clients'}</span></div>${btn('speed', '×' + speed, 'sm', 'aria-label="Vitesse"')}${btn('pause', paused ? '▶' : '❚❚', 'sm', `aria-label="${paused ? 'Reprendre' : 'Pause'}"`)}${btn('express', 'Commander', 'sm')}</div>
   <button class="btn main cash" data-a="cash" ${b ? '' : 'aria-disabled="true"'}>${b ? `Encaisser ${eur(b.total)}<small>${b.p ? `${b.n} × ${PRODUCTS[b.p].n}` : E.parseKey(b.card).c.n}${n > 1 ? ` · ${n - 1} en attente` : ''}</small>` : 'En attente de clients<small>Remplis tes rayons pendant ce temps</small>'}</button>
-  <div class="tiles">${PIDS.map(p => { const f = s.shelf[p] / E.cap(s, p), can = s.reserve[p] > 0 && f < 1; return `<button class="tile ${f === 0 && !s.reserve[p] && PRODUCTS[p].kind !== 'booster' ? 'none' : f === 0 ? 'zero' : f <= .3 ? 'few' : ''} ${can ? 'can' : ''}" data-a="fill" data-p="${p}" aria-label="Remplir ${PRODUCTS[p].n}">${A.productSvg(p)}<span><b>${s.shelf[p]}/${E.cap(s, p)}</b><small>Réserve ${s.reserve[p]}</small></span></button>`; }).join('')}</div>`;
+  <div class="tiles">${PIDS.map(p => { const f = s.shelf[p] / E.cap(s, p), can = s.reserve[p] > 0 && f < 1; return `<button class="tile ${f === 0 && !s.reserve[p] && PRODUCTS[p].kind !== 'booster' ? 'none' : f === 0 ? 'zero' : f <= .3 ? 'few' : ''} ${can ? 'can' : ''}" data-a="fill" data-p="${p}" aria-label="${s.reserve[p] ? 'Remplir' : 'Commander'} ${PRODUCTS[p].n}">${A.productSvg(p)}<span><b>${s.shelf[p]}/${E.cap(s, p)}</b><small>${s.reserve[p] ? 'Réserve ' + s.reserve[p] : '+ Acheter'}</small></span></button>`; }).join('')}</div>`;
+}
+function express() { // le temps s'arrête tant que cette fenêtre est ouverte
+  const top = $('#sheet .box')?.scrollTop || 0;
+  sheet(`<h1>Livraison express</h1><p>Tu as <b>${eur(s.cash)}</b> · livré tout de suite, 10 % plus cher que le matin ou le soir</p>${PIDS.map(p => `<section class="row xp">${A.productSvg(p)}<div class="grow"><h3>${PRODUCTS[p].n}</h3><div class="line"><span>Rayon <b>${s.shelf[p]}/${E.cap(s, p)}</b></span><span>Réserve <b>${s.reserve[p]}</b></span></div><div class="line buy">${(PRODUCTS[p].kind === 'booster' ? [1, 5, 10] : [1, 2]).map(q => btn('xbuy', `+${q}<small>${eur(E.buyCost(s, p, q))}</small>`, 'sm buyb', `data-p="${p}" data-v="${q}" ${E.buyCost(s, p, q) > s.cash ? 'aria-disabled="true"' : ''}`)).join('')}</div></div></section>`).join('')}${btn('close', 'Retour à la boutique', 'main stick')}`);
+  $('#sheet .box').scrollTop = top;
 }
 function checkout() {
   const c = shop.first(); if (!c) return; E.cashIn(s, c.b); shop.served(c, '+' + eur(c.b.total)); snd(660, 990); s.tuto = false; save(); hud(); dayPanel();
@@ -116,7 +120,7 @@ function cardSheet(k, alb) {
   ${alb ? btn('unalb', 'Retirer de l’album', 'wide', `data-v="${c.id}"`) : `${old !== k ? btn('toalb', old ? 'Remplacer dans l’album' : 'Garder dans l’album', 'main', `data-k="${k}"`) : ''}${s.showcase.length < E.slots(s) ? btn('tocase', `Mettre en vitrine · ${eur(v * 1.05)}`, 'wide', `data-k="${k}"`) : '<p class="muted">La vitrine est pleine.</p>'}${btn('deal', `Vendre au grossiste · ${eur(E.dealerValue(s, k))}`, 'wide', `data-k="${k}"`)}`}${btn('close', 'Fermer', 'wide ghost')}`);
 }
 function help() {
-  sheet(`<div class="milo"><img src="assets/milo.svg" alt="Milo, le vendeur"></div><h1>Bienvenue dans ta boutique !</h1><ul class="help"><li><b>Le matin</b>, lis les actualités, commande des boosters et ajuste tes prix. Le marché bouge tous les jours.</li><li><b>La journée</b>, touche « Encaisser » pour servir la file et touche un produit pour remplir le rayon.</li><li><b>Le soir</b>, ouvre des boosters, complète ton album ou expose tes cartes rares en vitrine.</li><li><b>Tous les 7 jours</b>, le loyer tombe et il augmente. À découvert plus de 3 jours, c’est la faillite !</li></ul>${btn('close', 'C’est parti', 'main')}`);
+  sheet(`<div class="milo"><img src="assets/milo.svg" alt="Milo, le vendeur"></div><h1>Bienvenue dans ta boutique !</h1><ul class="help"><li><b>Le matin</b>, lis les actualités, commande des boosters et ajuste tes prix. Le marché bouge tous les jours.</li><li><b>La journée</b>, touche « Encaisser » pour servir la file et touche un produit pour remplir le rayon. En rupture ? Commande en express, 10 % plus cher.</li><li><b>Le soir</b>, refais ton stock, ouvre des boosters, complète ton album ou expose tes cartes rares en vitrine.</li><li><b>Tous les 7 jours</b>, le loyer tombe et il augmente. À découvert plus de 3 jours, c’est la faillite !</li></ul>${btn('close', 'C’est parti', 'main')}`);
 }
 // ---------- actions ----------
 const act = {
@@ -134,7 +138,8 @@ const act = {
   up: d => { if (E.buyUpgrade(s, d.v)) { E.restockAll(s); toast('Amélioration installée !'); snd(523, 784); } else toast('Pas assez d’argent'); }, help, mute: () => { s.mute = !s.mute; },
   reset: () => sheet(`<h1>Recommencer ?</h1><p>Ta boutique repart de zéro. Ton album est conservé.</p>${btn('restart', 'Oui, recommencer', 'main')}${btn('close', 'Annuler', 'wide ghost')}`),
   restart: () => { const m = s.mute; s = E.newGame(s.album, Math.max(s.best, s.day), s.runs + 1); s.mute = m; tab = 'shop'; shop.reset(); close(); },
-  cash: checkout, fill: d => { const n = E.restock(s, d.p); if (n) snd(330); else toast(s.reserve[d.p] ? 'Le rayon est déjà plein' : 'Plus rien en réserve'); }, speed: () => { speed = speed === 1 ? 2 : 1; }, pause: () => { paused = !paused; },
+  cash: checkout, express, xbuy: d => { if (E.buy(s, d.p, +d.v)) { E.restock(s, d.p); snd(520); } else toast('Pas assez d’argent'); express(); },
+  fill: d => { const n = E.restock(s, d.p); if (n) snd(330); else if (s.shelf[d.p] < E.cap(s, d.p)) express(); else toast('Le rayon est déjà plein'); }, speed: () => { speed = speed === 1 ? 2 : 1; }, pause: () => { paused = !paused; },
 };
 let d_ok = false;
 const QUIET = new Set(['card', 'acard', 'help', 'reset', 'flip', 'skip', 'openp', 'next', 'cash']);
@@ -150,7 +155,7 @@ let last = 0, had = null, acc = 0; function frame(t) {
   if (s.phase === 'day' && !paused && $('#sheet').hidden) { for (let i = 0; i < speed; i++) if (s.phase === 'day') shop.tick(dt, s); const f = shop.first(); if (f !== had) { had = f; dayPanel(); } const b = $('#tbar'); if (b) b.style.width = shop.t / DAY * 100 + '%'; if ((acc += dt) > 5) { acc = 0; save(); } }
   requestAnimationFrame(frame);
 }
-render(); if (s.over) gameOver(); else if (s.phase === 'day') { startDay(true); paused = true; dayPanel(); toast('Partie en pause : touche « Reprendre »'); } else if (s.tuto && s.day === 1) help();
+render(); if (s.over) gameOver(); else if (s.phase === 'day') { startDay(true); paused = true; dayPanel(); toast('Partie en pause : touche ▶ pour reprendre'); } else if (s.tuto && s.day === 1) help();
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator && !['localhost', '127.0.0.1'].includes(location.hostname)) navigator.serviceWorker.register('sw.js');
 if (location.hostname === 'localhost') window.__jeu = { get s() { return s; }, E, shop, render };
