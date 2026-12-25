@@ -51,5 +51,8 @@ export const PRODUCTS = {
   kp: { n: 'Coffret Pirates', set: 'p', kind: 'coffret', base: 24, packs: 4, cap: 4 },
   dc: { n: 'Display Créatures', set: 'c', kind: 'display', base: 42, packs: 10, cap: 2 },
   dp: { n: 'Display Pirates', set: 'p', kind: 'display', base: 51, packs: 10, cap: 2 },
+  sl: { n: 'Sleeves', kind: 'acc', base: 6, cap: 8, lvl: 2 },
+  db: { n: 'Deckbox', kind: 'acc', base: 10, cap: 6, lvl: 3 },
+  bo: { n: 'Boisson', kind: 'drink', base: 2.5, cap: 12, lvl: 6 },
 };
 export const PIDS = Object.keys(PRODUCTS);

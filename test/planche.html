@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8"><title>Planche des dessins</title><link rel="stylesheet" href="../style.css">
 <style>html,body{height:auto;overflow:auto;position:static}body{padding:8px;background:#F6E2C8}.g{display:grid;grid-template-columns:repeat(10,1fr);gap:6px}</style><div class="g" id="g"></div><div id="p"></div>
-<script type="module">import*as A from'../js/art.js';import{PIDS}from'../js/cards.js';
+<script type="module">import*as A from'../js/art.js';import{avatar,HATS,FACES,CUTS}from'../js/avatar.js';import{PIDS}from'../js/cards.js';
 g.innerHTML=Array.from({length:60},(_,i)=>A.cardSvg(i+(i%13===5?'*':''))).join('')+PIDS.map(A.productSvg).join('')+A.cardBack('c')+A.cardBack('p');
-p.innerHTML='<svg viewBox="-20 -80 620 150">'+Array.from({length:16},(_,i)=>`<g transform="translate(${i*38} 0)">${A.person(i*37+5,i===15)}</g>`).join('')+'</svg>'</script>
+p.innerHTML='<svg viewBox="-20 -80 620 150">'+Array.from({length:16},(_,i)=>`<g transform="translate(${i*38} 0)">${A.person(i*37+5,i>9?{name:'a',skin:0,hair:i-10,hc:1,shirt:2,apron:1,hat:i-10,face:i-10}:null)}</g>`).join('')+'</svg>'+Array.from({length:14},(_,i)=>'<div style="display:inline-block;width:12%">'+avatar({name:'Zoé',skin:i%6,hair:i%8,hc:(i*3)%8,shirt:i%8,apron:(i+2)%8,hat:i<8?0:(i-7),face:i<8?i%6:0})+'</div>').join('')</script>

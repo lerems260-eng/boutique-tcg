@@ -1,6 +1,7 @@
 // Tous les dessins du jeu, en SVG : cartes, boosters, meubles en relief, clients.
-import { CARDS, TYPES, RARITY, PRODUCTS, ROLES } from './cards.js?v=3';
-import { parseKey } from './engine.js?v=3';
+import { CARDS, TYPES, RARITY, PRODUCTS, ROLES } from './cards.js?v=4';
+import { parseKey } from './engine.js?v=4';
+import { smallHead } from './avatar.js?v=4';
 const O = '#5A3A2E';
 export const shade = (c, f) => '#' + [1, 3, 5].map(i => { const a = parseInt(c.slice(i, i + 2), 16); return Math.max(0, Math.min(255, Math.round(f <= 1 ? a * f : a + (255 - a) * (f - 1)))).toString(16).padStart(2, '0'); }).join('');
 const P = (d, f = 'none', s = O, w = 2.5, x = '') => `<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;
@@ -82,6 +83,9 @@ export function cardSvg(k, cls = '') {
 export const cardBack = set => `<svg class="card" viewBox="0 0 120 168" aria-hidden="true">${R(1, 1, 118, 166, set === 'p' ? '#4F7F92' : '#C8665B', 10)}${R(8, 8, 104, 152, 'none', 6, '#FFF1D6', 2)}${E(60, 84, 32, 32, '#FFF1D6')}${star(60, 84, 22, '#E3B64F')}</svg>`;
 // ---------- produits ----------
 export function productSvg(p) {
+  if (p === 'sl') return `<svg class="prod" viewBox="0 0 100 120" aria-hidden="true">${[['#6FAEC4', -10], ['#B08FC7', 2], ['#C8665B', 14]].map(([c, r]) => `<g transform="rotate(${r} 50 100)">${R(26, 14, 48, 70, shade(c, 1.5), 4, O, 2.5)}${R(31, 19, 38, 60, c, 3)}${star(50, 48, 11, '#FFF1D6')}</g>`).join('')}${P('M18 62h64l-4 50h-56z', '#FFF6E5')}${P('M20 74h60l-1 14h-58z', '#86B567', 'none', 0)}${E(50, 98, 5, 5, '#F2CE6B', O, 2)}</svg>`;
+  if (p === 'db') return `<svg class="prod" viewBox="0 0 100 120" aria-hidden="true">${R(28, 14, 40, 30, '#FFF6E5', 3, O, 2.5)}${P('M34 20h28', 'none', '#6FAEC4', 3)}${P('M16 40l10-10h58l-10 10z', '#7A5A9A')}${P('M74 40l10-10v68l-10 12z', '#5D4A72')}${R(16, 40, 58, 70, '#8E78B8', 4, O, 2.5)}${P('M16 58q29 22 58 0', '#A794CC', O, 2.5)}${E(45, 68, 8, 8, '#F2CE6B', O, 2.5)}</svg>`;
+  if (p === 'bo') return `<svg class="prod" viewBox="0 0 100 120" aria-hidden="true">${P('M58 30l8-24h12', 'none', '#C8665B', 5)}${P('M24 34h52l-7 78h-38z', '#BFE3EC')}${P('M27 56h46l-5 53h-36z', '#F2A65A', 'none', 0)}${P('M24 34h52l-7 78h-38z')}${R(20, 26, 60, 11, '#FFF6E5', 4, O, 2.5)}${E(42, 76, 6, 6, '#FBE0C2') + E(57, 88, 5, 5, '#FBE0C2')}</svg>`;
   const x = PRODUCTS[p], c = x.set === 'c' ? '#EE9A55' : '#5E9DB6', d = shade(c, .7), l = shade(c, 1.6);
   const art = `<svg x="22" y="36" width="56" height="56" viewBox="0 0 100 100">${x.set === 'c' ? creature(CARDS[x.kind === 'booster' ? 0 : x.kind === 'coffret' ? 1 : 2]) : pirate(CARDS[x.kind === 'booster' ? 33 : x.kind === 'coffret' ? 35 : 41])}</svg>`;
   if (x.kind === 'booster') return `<svg class="prod" viewBox="0 0 100 120" aria-hidden="true">${P('M16 6h68v108h-68z', c)}${P('M16 6l4 5 4.500-5 4.500 5 4.500-5 4.500 5 4.500-5 4.500 5 4.500-5 4.500 5 4.500-5 4.500 5 4.500-5 4.500 5 4.500-5 4.500 5 1.500-3v14h-68z', l, O, 2)}${E(50, 64, 29, 31, l)}${art}${P('M23 26v78', 'none', '#fff', 4, 'opacity=".5"')}${R(26, 98, 48, 9, '#FFF6E5', 3)}${star(50, 102.500, 4, d)}</svg>`;
@@ -95,6 +99,7 @@ const box = (x, y, z, w, d, h, c, e = '') => { const a = x + w, b = y + d, t = z
 const FL = (a, b, z, t, y, c, e) => Q([[a, y, z], [b, y, z], [b, y, t], [a, y, t]], c, e), RT = (a, b, z, t, x, c, e) => Q([[x, a, z], [x, b, z], [x, b, t], [x, a, t]], c, e), TP = (x, y, w, d, z, c, e) => Q([[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]], c, e);
 const shad = (x, y, w, d) => TP(x - 4, y + 3, w + 11, d + 8, 0, '#4A2E3B', 'opacity=".18"');
 const W = '#C48A5E', PC = { bc: '#F2A65A', bp: '#6FAEC4', kc: '#E07B62', kp: '#4F8794', dc: '#E3B64F', dp: '#8E78B8' };
+const CC = ['#6FAEC4', '#C8665B', '#86B567', '#B08FC7'];
 const at = (x, y, s) => { const [a, b] = iso(x, y); return `<g transform="translate(${a} ${b})">${s}</g>`; };
 function item(x, y, z, p) {
   const k = PRODUCTS[p].kind, c = PC[p], [w, d, h] = k === 'booster' ? [9, 3, 15] : k === 'coffret' ? [13, 8, 14] : [18, 11, 13];
@@ -119,39 +124,61 @@ export function showcase(list, big) {
   s += FL(0, w, h, t, d, '#DDF3F5', 'opacity=".2"') + RT(0, d, h, t, w, '#A9D3DA', 'opacity=".35"') + Q([[10, d, h + 2], [18, d, h + 2], [34, d, t - 2], [26, d, t - 2]], '#fff', 'opacity=".4"');
   return s + box(0, d - 1.500, h, 1.500, 1.500, 46, '#8A5B41') + box(w - 1.500, 0, h, 1.500, 1.500, 46, '#8A5B41') + box(w - 1.500, d - 1.500, h, 1.500, 1.500, 46, '#8A5B41') + box(-2, -2, t, w + 4, d + 4, 4, '#DDB083') + FL(5, w - 5, t - 2, t - .5, d + .5, '#FFE9A8');
 }
+// Présentoir à accessoires, et frigo à boissons
+export function rack(stock, caps, db) {
+  const w = 52, d = 18; let s = shad(0, 0, w, d) + box(0, 0, 0, w, d, 6, shade(W, .8)) + box(0, 0, 6, w, 2, 46, shade(W, .72)) + box(0, 0, 6, 2, d, 46, W);
+  [[db && 'db', 6, 4, 13, 10], ['sl', 30, 6, 7, 14]].forEach(([p, z, n, a, h]) => { s += box(2, 2, z, w - 4, d - 2, 2, shade(W, 1.12)); if (p) for (let i = 0, k = Math.ceil(stock[p] / caps[p] * (p === 'db' ? 3 : n)); i < k; i++) { const x = 5 + i * (p === 'db' ? 14 : 7.3); s += box(x, 7, z + 2, p === 'db' ? 11 : 5.5, p === 'db' ? 8 : 2, h, CC[i % 4]) + FL(x + 1.2, x + (p === 'db' ? 9.8 : 4.3), z + 5, z + 8, p === 'db' ? 15.1 : 9.1, '#FFF1D6'); } });
+  return s + box(w - 2, 0, 6, 2, d, 46, W) + box(-1, -1, 52, w + 2, d + 2, 3, '#DDB083');
+}
+export function fridge(n, cap) {
+  let s = shad(0, 0, 30, 24) + box(0, 0, 0, 30, 24, 84, '#D9695C') + FL(3, 27, 10, 70, 24.2, '#7B3B3B') + FL(5, 25, 12, 68, 24.3, '#DDF3F5');
+  for (let r = 0, k = Math.ceil(n / cap * 12); r < 3; r++) { s += FL(5, 25, 12 + r * 19, 14 + r * 19, 24.4, '#A9D3DA'); for (let i = 0; i < 4; i++) if (r * 4 + i < k) s += FL(6.5 + i * 4.6, 9.8 + i * 4.6, 14 + r * 19, 25 + r * 19, 24.5, ['#F2A65A', '#86B567', '#6FAEC4'][r]); }
+  return s + FL(4, 26, 73, 80, 24.3, '#FFF1D6') + FL(22.5, 24, 34, 48, 24.8, '#7B3B3B');
+}
+export const chair = () => shad(-7, -7, 14, 14) + [[-7, -7], [4, -7], [-7, 4], [4, 4]].map(([x, y]) => box(x, y, 0, 3, 3, 13, shade(W, .7))).join('') + box(-8, -8, 13, 16, 16, 3, '#5F8A5B') + box(-8, -8, 16, 16, 2.5, 17, W);
+export function table(i) {
+  const w = 38, d = 40; let s = `<g transform="translate(${iso(-w / 2, -d / 2).join(' ')})">` + shad(0, 0, w, d) + [[2, 2], [w - 6, 2], [2, d - 6], [w - 6, d - 6]].map(([x, y]) => box(x, y, 0, 4, 4, 22, shade(W, .7))).join('') + box(-1, -1, 22, w + 2, d + 2, 4, '#DDB083');
+  s += TP(3, 3, w - 6, d - 6, 26.2, ['#4F8794', '#8C5A7A', '#5F8A5B'][i % 3]) + TP(4.5, 4.500, w - 9, d - 9, 26.3, ['#6BA3B0', '#A8739A', '#7FA873'][i % 3]);
+  for (const x of [8, 21]) for (let k = 0; k < 3; k++) s += TP(x, 8 + k * 9, 8, 6, 26.5, '#FFF6E5') + TP(x + 1.200, 9.200 + k * 9, 5.600, 3.600, 26.6, CC[(i + k + x) % 4]);
+  return s + '</g>';
+}
 export function counter() {
   const w = 100, d = 32, h = 38; let s = shad(0, 0, w, d) + box(0, 0, 0, w, d, 4, shade(W, .6)) + box(1, 1, 4, w - 2, d - 2, h - 4, W) + FL(5, w - 5, 9, h - 6, d - .9, shade(W, .72)) + FL(6.500, w - 6.500, 10.500, h - 7.500, d - .8, '#4F8791');
-  Object.values(PC).forEach((c, i) => { s += FL(12 + i * 14, 20 + i * 14, 17, 27, d - .7, c) + FL(14 + i * 14, 18 + i * 14, 20, 25, d - .6, '#FFF1D6'); });
+  Object.values(PC).slice(0, 6).forEach((c, i) => { s += FL(12 + i * 14, 20 + i * 14, 17, 27, d - .7, c) + FL(14 + i * 14, 18 + i * 14, 20, 25, d - .6, '#FFF1D6'); });
   const z = h + 4; s += RT(5, 26, 10, 32, w - .9, shade(W, .55)) + RT(6.500, 24.500, 11.500, 30.500, w - .8, shade(W, .74)) + box(-3, -3, h, w + 6, d + 6, 4, '#DDB083') + box(5, 5, z, 28, 22, 6, '#54677F') + box(7, 5, z + 6, 24, 10, 11, '#647A95') + FL(9, 29, z + 8, z + 15, 15.100, '#BFE8CF');
   for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) s += TP(8 + c * 5.500, 17 + r * 3, 4, 2, z + 6.200, c === 3 ? '#F2CE6B' : '#FFF1D6');
   return s + TP(42, 5, 27, 23, z + .2, '#8C5A7A') + TP(43.500, 6.500, 24, 20, z + .3, '#A8739A') + box(76, 6, z, 20, 15, 9, '#D9785F') + [0, 1, 2].map(i => box(78 + i * 5, 9 + i * 2, z + 7, 8, 2, 13, ['#6FAEC4', '#B08FC7', '#86B567'][i])).join('');
 }
-export function room(D) {
-  let s = Q([[0, 0, 0], [D, 0, 0], [D, 0, 128], [0, 0, 128]], '#F6DFCB') + Q([[0, 0, 0], [0, D, 0], [0, D, 128], [0, 0, 128]], '#EFD0B8');
+export function room(D, X = D) { // X : largeur, plus grande avec la salle de jeu
+  let s = Q([[0, 0, 0], [X, 0, 0], [X, 0, 128], [0, 0, 128]], '#F6DFCB') + Q([[0, 0, 0], [0, D, 0], [0, D, 128], [0, 0, 128]], '#EFD0B8');
   for (let i = 1; i < 12; i++) s += FL(i * D / 12, i * D / 12 + 1, 34, 128, 0, '#EFD3BB') + RT(i * D / 12, i * D / 12 + 1, 34, 128, 0, '#E6C3A8');
-  s += FL(0, D, 0, 32, .1, '#D9A57C') + RT(0, D, 0, 32, .1, '#C8916A') + FL(0, D, 32, 35, .2, '#A66F4C') + RT(0, D, 32, 35, .2, '#956040');
-  s += TP(0, 0, D, D, 0, '#E3B98F'); for (let i = 1; i < 16; i++) s += TP(0, i * D / 16, D, 1, 0, '#D3A478');
+  for (let x = D + 20; x < X; x += 20) s += FL(x, x + 1, 34, 128, 0, '#EFD3BB');
+  s += FL(0, X, 0, 32, .1, '#D9A57C') + RT(0, D, 0, 32, .1, '#C8916A') + FL(0, X, 32, 35, .2, '#A66F4C') + RT(0, D, 32, 35, .2, '#956040');
+  s += TP(0, 0, X, D, 0, '#E3B98F'); for (let i = 1; i < 16; i++) s += TP(0, i * D / 16, X, 1, 0, '#D3A478');
+  if (X > D) s += TP(D + 6, 34, X - D - 10, D - 42, .1, '#4F7A86') + TP(D + 9, 37, X - D - 16, D - 48, .2, '#8DBAC2') + FL(D + 36, X - 8, 72, 112, .3, '#A66F4C') + FL(D + 39, X - 11, 75, 109, .4, '#FFF1D6') + [0, 1, 2].map(i => FL(D + 44 + i * 18, D + 56 + i * 18, 82, 102, .5, CC[i])).join('');
   // fenêtre, affiche, guirlande
   s += RT(148, 206, 48, 108, .4, '#8A5B41') + RT(152, 202, 52, 104, .5, '#BFE3EC') + RT(152, 202, 52, 66, .6, '#A9CF93') + RT(175.500, 178.500, 52, 104, .7, '#8A5B41') + RT(152, 202, 77, 79.500, .7, '#8A5B41') + RT(145, 209, 44, 48, 1, '#A66F4C');
   s += TP(62, 80, 104, 62, .1, '#B9604F') + TP(66, 84, 96, 54, .2, '#E7BE8B') + TP(69, 87, 90, 48, .3, '#C9705D');
   s += TP(54, D - 34, 46, 28, .1, '#5F8A5B') + TP(57, D - 31, 40, 22, .2, '#7FA873');
-  return s + Q([[0, D, 0], [D, D, 0], [D, D, -9], [0, D, -9]], '#B07B52') + Q([[D, 0, 0], [D, D, 0], [D, D, -9], [D, 0, -9]], '#8F5F3F');
+  return s + Q([[0, D, 0], [X, D, 0], [X, D, -9], [0, D, -9]], '#B07B52') + Q([[X, 0, 0], [X, D, 0], [X, D, -9], [X, 0, -9]], '#8F5F3F');
 }
 // ---------- petits personnages (style A) : pieds en 0,0 ----------
 const SK = ['#FFE0C4', '#F3C49C', '#D39B70', '#A56E4A'], HA = ['#A65F42', '#3D2B33', '#E0B062', '#6B4636', '#C96F4A', '#8E8A94'], SH = ['#86B567', '#6FAEC4', '#C8665B', '#B08FC7', '#E3B64F', '#5B8A8A', '#E58A8A'];
-export function person(v, clerk = false) {
-  const sk = SK[v % 4], ha = HA[(v >> 2) % 6], sh = clerk ? '#F6DDA9' : SH[(v >> 4) % 7], st = clerk ? 0 : (v >> 3) % 5, o = 1.500, x = (v >> 5) % 5;
+export function person(v, look = null) {
+  const clerk = !!look, me = clerk && smallHead(look);
+  const sk = me ? me.sk : SK[v % 4], ha = HA[(v >> 2) % 6], sh = me ? me.sh : SH[(v >> 4) % 7], st = clerk ? 0 : (v >> 3) % 5, o = 1.500, x = (v >> 5) % 5;
   let s = E(0, 0, 13, 4, '#4A2E3B', 'none', 0, 'opacity=".2"') + `<g class="bob">`;
   s += both(k => P(`M${k * 1} -13h${k * 7}l${k * -1} 11h${k * -5}z`, v % 3 ? '#5D7391' : '#6B5660', O, o) + P(`M${k * 1} -3q${k * 7} -2 ${k * 9} 3h${k * -9}z`, '#F5EBDD', O, o));
+  if (me) s += me.back;
   if (st === 1) s += P('M-17-38q-3 20 3 26h28q6-6 3-26z', ha, O, o);
   s += both(k => P(`M${k * 8} -25q${k * 7} 2 ${k * 7} 11l${k * -4} 1q${k * -1} -5 ${k * -4} -7z`, sh, O, o) + E(k * 13, -12.500, 2.600, 2.600, sk, O, 1.200)) + P('M-9-24q9-4 18 0l2 14q-11 4-22 0z', sh, O, o);
-  if (clerk) s += P('M-5-24l-1 5q-3 1-3 4l-1 6q10 3 20 0l-1-6q0-3-3-4l-1-5q-5 2-10 0z', '#6E9A66', O, o) + R(-5, -14, 10, 5, '#5F8A5B', 1, O, 1) + E(-3, -18.500, 1.500, 1.500, '#F2CE6B'); else s += star(0, -16, 3.500, '#FFF6E5');
+  if (clerk) s += P('M-5-24l-1 5q-3 1-3 4l-1 6q10 3 20 0l-1-6q0-3-3-4l-1-5q-5 2-10 0z', me.ap, O, o) + R(-5, -14, 10, 5, shade(me.ap, .85), 1, O, 1) + E(-3, -18.500, 1.500, 1.500, '#F2CE6B'); else s += star(0, -16, 3.500, '#FFF6E5');
   s += both(k => E(k * 15.500, -37, 3, 3.600, sk, O, o)) + P('M-15-40q0-13 15-13t15 13q1 17-15 18q-16-1-15-18z', sk, O, o);
   s += both(k => E(k * 6.200, -37, 2.300, 3, '#4B2E22') + E(k * 6.200 - .7, -38.200, .8, 1, '#fff') + E(k * 9.500, -32, 2.600, 1.600, '#F08A7B', 'none', 0, 'opacity=".55"') + P(`M${k * 4} -42.500q${k * 2.500} -1.500 ${k * 5} 0`, 'none', ha, 1.200)) + `<g class="mouth">${P('M-2.500-30.500q2.500 2.800 5 0', 'none', O, 1.200)}</g>`;
+  if (me) return s + me.top + '</g>';
   s += [P('M-16-38q-3-18 16-18t16 18q-2-2-4-8q-3 2-6 1l2-3q-6 5-13 4l2-3q-5 2-9 1q-3 3-4 8z', ha, O, o), P('M-17-36q-4-21 17-21t17 21q-3-8-9-11q-8 5-19 4q-4 2-6 7z', ha, O, o), P('M-16-39q0-17 16-17t16 17l-4-6-4 3-4-4-4 4-5-4-4 4-3-2z', ha, O, o) + P('M-7-55l2-5 4 4 4-6 2 6 5-2-1 5z', ha, O, o), P('M-16-40q-6 0-5-7q0-6 6-6q3-7 9-5q6-4 11 1q7-1 7 6q6 3 2 9q-2 3-5 2q-3-7-8-6q-5 3-9 0q-5 1-8 6z', ha, O, o), P('M-16-40q0-16 16-16t16 16q-8-5-16-5t-16 5z', ha, O, o)][st];
-  if (st === 4 || x === 1 && !clerk) s += P('M-16-43q0-15 16-15t16 15q-16-5-32 0z', SH[(v >> 1) % 7], O, o) + E(0, -59, 3, 3, '#FFF1D6', O, 1.200);
-  if (clerk) s += P('M-1-55q-3-6 3-8q0 4 4 4q-1 4-4 5z', ha, O, o);
-  if (x === 2 && !clerk) s += both(k => E(k * 6.200, -37, 4.300, 4.300, 'none', '#3A2B35', 1.300)) + P('M-2-37h4', 'none', '#3A2B35', 1.300);
+  if (st === 4 || x === 1) s += P('M-16-43q0-15 16-15t16 15q-16-5-32 0z', SH[(v >> 1) % 7], O, o) + E(0, -59, 3, 3, '#FFF1D6', O, 1.200);
+  if (x === 2) s += both(k => E(k * 6.200, -37, 4.300, 4.300, 'none', '#3A2B35', 1.300)) + P('M-2-37h4', 'none', '#3A2B35', 1.300);
   return s + '</g>';
 }
 export function bubble(kind, val) {
